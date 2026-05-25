@@ -1,0 +1,735 @@
+================================================================================
+  BLUEBERRY TRACEABILITY SYSTEM
+  Test Scenarios: "user" Role & "operator_packing" Role
+  Generated: 2026-04-21
+================================================================================
+
+
+================================================================================
+  SECTION 1 — ROLE: user
+================================================================================
+
+  PERMISSIONS SUMMARY
+  -------------------
+  CAN DO    : Login, Logout, Dashboard, Reports (all 5 types + CSV download)
+  CANNOT DO : Receiving, Cold Storage, Packing, Export, Master Data, Users
+
+
+--------------------------------------------------------------------------------
+AUTH-U-01 — Login with valid credentials
+--------------------------------------------------------------------------------
+Steps:
+  1. Open the application at http://localhost:3000
+  2. Enter correct username and password for a "user" account
+  3. Click Login
+
+Expected:
+  - Redirected to Dashboard
+  - Sidebar shows ONLY: Dashboard, Reports
+  - No Receiving, Cold Storage, Packing, Export, Master Data, Users links in sidebar
+  - User name and role displayed in sidebar header
+
+Verify in code:
+  - canReceive = false
+  - canPack = false
+  - canColdStorageExport = false
+  - isAdmin = false
+
+
+--------------------------------------------------------------------------------
+AUTH-U-02 — Login with wrong password
+--------------------------------------------------------------------------------
+Steps:
+  1. Enter correct username, wrong password
+  2. Click Login
+
+Expected:
+  - Inline error message: "Invalid username or password"
+  - No redirect, stays on /login
+  - No session created
+
+Backend: POST /api/auth/login -> 401
+
+
+--------------------------------------------------------------------------------
+AUTH-U-03 — Login with inactive account
+--------------------------------------------------------------------------------
+Steps:
+  1. Admin deactivates the user account (set is_active = false)
+  2. User attempts to login with correct credentials
+
+Expected:
+  - Error message: "Account is inactive"
+  - No session created, stays on /login
+
+Backend: POST /api/auth/login -> 403
+
+
+--------------------------------------------------------------------------------
+AUTH-U-04 — Session persistence across page refresh
+--------------------------------------------------------------------------------
+Steps:
+  1. Log in as "user"
+  2. Refresh the browser (F5)
+
+Expected:
+  - Still logged in after refresh
+  - Dashboard loads normally
+  - No redirect to /login
+
+Note: AuthContext calls GET /api/auth/me on mount to rehydrate session.
+
+
+--------------------------------------------------------------------------------
+AUTH-U-05 — Logout
+--------------------------------------------------------------------------------
+Steps:
+  1. Log in as "user"
+  2. Click the "Logout" button in the sidebar
+
+Expected:
+  - Session cleared
+  - Redirected to /login
+  - Navigating to / redirects back to /login
+  - No user data accessible after logout
+
+
+--------------------------------------------------------------------------------
+NAV-U-01 — Direct URL access to blocked pages
+--------------------------------------------------------------------------------
+Steps:
+  For each URL below, type it directly in the browser address bar while
+  logged in as "user".
+
+  URL                  | Expected Result
+  ---------------------|--------------------------------------------------
+  /receiving           | "Access Denied" error div rendered
+  /cold-storage        | "Access Denied" error div rendered
+  /packing             | "Access Denied" error div rendered
+  /export              | "Access Denied" error div rendered
+  /master-data         | "Access Denied" error div rendered
+  /users               | "Access Denied" error div rendered
+  /reports             | Page loads normally
+  / (Dashboard)        | Page loads normally
+
+Important:
+  - "Access Denied" is a rendered error div (NOT a redirect to /login)
+  - Message reads: "You do not have permission to access this page."
+  - Handled by ProtectedRoute component (roles check fails)
+
+
+--------------------------------------------------------------------------------
+NAV-U-02 — Sidebar shows only allowed links
+--------------------------------------------------------------------------------
+Steps:
+  1. Log in as "user"
+  2. Inspect the sidebar
+
+Expected:
+  - Only "Dashboard" and "Reports" are visible
+  - All other nav links are completely absent from the DOM
+  - Not just hidden — they should not exist in the rendered HTML
+
+
+--------------------------------------------------------------------------------
+NAV-U-03 — Unknown URL redirects to Dashboard
+--------------------------------------------------------------------------------
+Steps:
+  1. Navigate to /some-unknown-page or any non-existent route
+
+Expected:
+  - Redirected to / (Dashboard)
+  - Handled by catch-all route: <Route path="*" element={<Navigate to="/" />}>
+
+
+--------------------------------------------------------------------------------
+DASH-U-01 — Dashboard loads without errors
+--------------------------------------------------------------------------------
+Steps:
+  1. Log in as "user"
+  2. View the Dashboard
+
+Expected:
+  - Stats cards load with data
+  - No error banner shown when API responds successfully
+  - If API call fails, an inline error banner appears (NOT browser alert())
+
+
+--------------------------------------------------------------------------------
+DASH-U-02 — Dashboard API error handling
+--------------------------------------------------------------------------------
+Steps:
+  1. Stop the backend server
+  2. Log in as "user" (or refresh while logged in)
+  3. View Dashboard
+
+Expected:
+  - Inline error message shown inside the page
+  - No browser alert() dialog
+  - Page does not crash or go blank
+
+
+--------------------------------------------------------------------------------
+RPT-U-01 — Load all 5 report types
+--------------------------------------------------------------------------------
+Steps:
+  For each report type, select it and click "Load":
+
+  Report Type               | Expected
+  --------------------------|------------------------------------------
+  Pallet Receiving Report   | Table with pallet receiving data
+  Cold Storage Inventory    | Table with room/pallet inventory data
+  Packing Batches Report    | Table with packing batch data
+  Output Traceability       | Table with output traceability data
+  Waste Report              | Table with waste entries
+
+  - Empty result shows empty table (no error message)
+  - Loading spinner shown while fetching
+
+
+--------------------------------------------------------------------------------
+RPT-U-02 — Filters reset when switching report type
+--------------------------------------------------------------------------------
+Steps:
+  1. Select "Pallet Receiving Report"
+  2. Enter a start date, end date, and combination code
+  3. Switch report type to "Cold Storage Inventory"
+
+Expected:
+  - All filter fields are cleared/reset to empty
+  - Data table is cleared
+  - Error message (if any) is cleared
+  - New report type filters are shown correctly
+
+
+--------------------------------------------------------------------------------
+RPT-U-03 — Date range filter applied
+--------------------------------------------------------------------------------
+Steps:
+  1. Select any report type
+  2. Set start_date and end_date
+  3. Click "Load Report"
+
+Expected:
+  - Only records within the date range are returned
+  - Records outside the range do not appear
+
+
+--------------------------------------------------------------------------------
+RPT-U-04 — CSV download
+--------------------------------------------------------------------------------
+Steps:
+  1. Load a report that has data
+  2. Click "Download CSV"
+
+Expected:
+  - A .csv file is downloaded
+  - Columns are in correct, consistent order (fixed in BUG-08)
+  - File opens correctly in Excel or text editor
+
+
+--------------------------------------------------------------------------------
+RPT-U-05 — Report load error handling
+--------------------------------------------------------------------------------
+Steps:
+  1. Stop the backend server
+  2. Select any report type
+  3. Click "Load Report"
+
+Expected:
+  - Inline error: "Failed to load report. Please try again."
+  - No browser alert() dialog
+  - Page remains functional
+
+
+--------------------------------------------------------------------------------
+RPT-U-06 — Output type filter (Output Traceability report)
+--------------------------------------------------------------------------------
+Steps:
+  1. Select "Output Traceability" report
+  2. Set output_type filter to "P - Packed"
+  3. Click "Load Report"
+
+Expected:
+  - Only output records with type "P" are returned
+  - Other types (S, SP, W) are excluded
+
+
+--------------------------------------------------------------------------------
+API-U-01 — Direct API write access blocked for "user" role
+--------------------------------------------------------------------------------
+Steps:
+  While logged in as "user", use DevTools (Network tab) or Postman to
+  send the following requests:
+
+  Endpoint                        | Expected
+  --------------------------------|------------------
+  POST /api/packing/batches       | 403 Unauthorized
+  POST /api/export/batches        | 403 Unauthorized
+  POST /api/receiving/pallets     | 403 Unauthorized
+
+Expected:
+  - All return 403 with {"error": "Unauthorized"}
+  - Backend role check rejects the request regardless of frontend
+
+
+================================================================================
+  SECTION 2 — ROLE: operator_packing
+================================================================================
+
+  PERMISSIONS SUMMARY
+  -------------------
+  CAN DO    : Login, Logout, Dashboard, Packing (full), Reports (all 5)
+               + 4 internal cold-storage API routes (used by Packing page)
+  CANNOT DO : Receiving page, Cold Storage page, Export page, Master Data, Users
+
+
+--------------------------------------------------------------------------------
+AUTH-OP-01 — Login
+--------------------------------------------------------------------------------
+Steps:
+  1. Log in as "operator_packing"
+
+Expected:
+  - Sidebar shows ONLY: Dashboard, Packing, Reports
+  - No Receiving, Cold Storage, Export, Master Data, Users links
+  - canPack = true
+  - canReceive = false
+  - canColdStorageExport = false
+  - isAdmin = false
+
+
+--------------------------------------------------------------------------------
+NAV-OP-01 — Blocked page direct URL access
+--------------------------------------------------------------------------------
+Steps:
+  Type each URL directly in the browser while logged in as "operator_packing":
+
+  URL              | Expected Result
+  -----------------|--------------------------------------------------
+  /receiving       | "Access Denied" error div rendered
+  /cold-storage    | "Access Denied" error div rendered
+  /export          | "Access Denied" error div rendered
+  /master-data     | "Access Denied" error div rendered
+  /users           | "Access Denied" error div rendered
+  /packing         | Loads normally
+  /reports         | Loads normally
+  /                | Loads normally (Dashboard)
+
+
+--------------------------------------------------------------------------------
+PACK-OP-01 — Packing page loads correctly
+--------------------------------------------------------------------------------
+Steps:
+  1. Navigate to /packing
+
+Expected:
+  - Page loads without errors
+  - Batch form visible with today's date pre-filled
+  - Packing time pre-filled with current time
+  - Responsible employee pre-set to current user's internal_number
+  - "Recent Batches" section visible (may be empty)
+  - Barcode scanner listener active
+
+
+--------------------------------------------------------------------------------
+PACK-OP-02 — Scan a valid pallet barcode
+--------------------------------------------------------------------------------
+Pre-condition: A pallet exists with status "in_cold_storage" and current_weight_kg > 0
+
+Steps:
+  1. Type or scan a valid pallet barcode into the scan field
+
+Expected:
+  - Backend call: POST /api/cold-storage/move-to-packing (status 200)
+  - Pallet appears in "Available Pallets" section
+  - "Available Pallets" section expands automatically
+  - Success message: "Pallet [barcode] added to Available Pallets: X kg (VARIETY)"
+  - Scan field clears
+
+
+--------------------------------------------------------------------------------
+PACK-OP-03 — Scan same pallet twice (already in Available Pallets)
+--------------------------------------------------------------------------------
+Steps:
+  1. Scan a valid pallet barcode
+  2. Scan the same barcode again
+
+Expected:
+  - Warning: "WARNING: Pallet [barcode] is already in Available Pallets! (VARIETY, X kg)"
+  - No duplicate entry added to Available Pallets
+  - Scan field clears
+
+
+--------------------------------------------------------------------------------
+PACK-OP-04 — Scan pallet already added to batch inputs
+--------------------------------------------------------------------------------
+Steps:
+  1. Move a pallet to Available Pallets
+  2. Add it to the batch inputs
+  3. Scan the same barcode again
+
+Expected:
+  - Warning: "WARNING: Pallet [barcode] is already in this batch! (VARIETY, X kg)"
+  - No duplicate added
+
+
+--------------------------------------------------------------------------------
+PACK-OP-05 — Scan a fully consumed pallet
+--------------------------------------------------------------------------------
+Pre-condition: A pallet exists with status "consumed"
+
+Steps:
+  1. Scan its barcode
+
+Expected:
+  - Error: "Pallet [barcode] has been fully consumed and cannot be used."
+  - Not added to Available Pallets
+
+
+--------------------------------------------------------------------------------
+PACK-OP-06 — Scan a pallet with zero weight
+--------------------------------------------------------------------------------
+Pre-condition: A pallet exists with current_weight_kg = 0
+
+Steps:
+  1. Scan its barcode
+
+Expected:
+  - Error: "Pallet [barcode] has no available weight (0 kg). It may be fully consumed or empty."
+  - Not added to Available Pallets
+
+
+--------------------------------------------------------------------------------
+PACK-OP-07 — Scan a nonexistent barcode
+--------------------------------------------------------------------------------
+Steps:
+  1. Type a barcode that does not exist in the database
+
+Expected:
+  - Error: "Pallet not found or failed to update status"
+  - Nothing added to Available Pallets
+
+
+--------------------------------------------------------------------------------
+PACK-OP-08 — Add pallet to batch inputs and set weight
+--------------------------------------------------------------------------------
+Steps:
+  1. Move a pallet to Available Pallets
+  2. Click "Add to Batch" for that pallet
+  3. Enter a used_kg value
+
+Expected:
+  - Pallet appears in the batch inputs table
+  - Total input kg updates to reflect the entered weight
+  - Entered weight does not exceed pallet's current_weight_kg
+
+
+--------------------------------------------------------------------------------
+PACK-OP-09 — Weight input does not accept negative numbers
+--------------------------------------------------------------------------------
+Steps:
+  1. In the used_kg input field, type -100
+
+Expected:
+  - Input field enforces min="0" attribute (BUG-07 fix)
+  - Value is rejected or clamped to 0
+  - Cannot submit a batch with negative input weight
+
+
+--------------------------------------------------------------------------------
+PACK-OP-10 — Add output rows
+--------------------------------------------------------------------------------
+Steps:
+  1. Click "Add Output"
+  2. Set output_type, weight_kg, unit_count, unit_type
+
+Expected:
+  - New output row added to the outputs table
+  - Total output kg updates
+  - Fields are editable
+
+
+--------------------------------------------------------------------------------
+PACK-OP-11 — Output types available and unit requirements
+--------------------------------------------------------------------------------
+Steps:
+  1. Open output_type dropdown for an output row
+
+Expected:
+  Available options: P, S, SP, W
+
+  Type | Requires unit_count + unit_type?
+  -----|----------------------------------
+  P    | YES (unit_type: CL, CT, or PN)
+  S    | NO
+  SP   | YES (unit_type: CL, CT, or PN)
+  W    | NO
+
+
+--------------------------------------------------------------------------------
+PACK-OP-12 — Input/output KG mismatch blocked (frontend)
+--------------------------------------------------------------------------------
+Steps:
+  1. Set total input = 100 kg
+  2. Set total output = 80 kg
+  3. Click Submit
+
+Expected:
+  - Frontend error: "KG mismatch: 100kg input vs 80kg output.
+    Difference: 20kg. Add waste output to balance."
+  - No API call is made
+  - Form stays open with current data
+
+
+--------------------------------------------------------------------------------
+PACK-OP-13 — Input/output KG mismatch blocked (backend)
+--------------------------------------------------------------------------------
+Steps:
+  1. Bypass the frontend
+  2. Send POST /api/packing/batches with total_input != total_output
+
+Expected:
+  - 400 Bad Request
+  - Error: "Input/Output mismatch: Xkg input vs Ykg output. Difference: Zkg"
+
+
+--------------------------------------------------------------------------------
+PACK-OP-14 — Submit with no inputs
+--------------------------------------------------------------------------------
+Steps:
+  1. Add outputs but no inputs
+  2. Click Submit
+
+Expected:
+  - Frontend error: "Add at least one input and one output"
+  - No API call made
+
+
+--------------------------------------------------------------------------------
+PACK-OP-15 — Successful batch creation
+--------------------------------------------------------------------------------
+Pre-condition: At least one pallet in Available Pallets with weight > 0
+
+Steps:
+  1. Add 1 or more pallets to batch inputs with valid used_kg values
+  2. Add matching output(s) so total input kg = total output kg
+  3. Click Submit
+
+Expected:
+  - POST /api/packing/batches -> 201 Created
+  - Success message displayed
+  - Output barcodes rendered (one per output)
+  - Batch appears in Recent Batches list
+
+
+--------------------------------------------------------------------------------
+PACK-OP-16 — Output barcodes rendered after batch creation
+--------------------------------------------------------------------------------
+Steps:
+  1. Complete a successful batch (PACK-OP-15)
+
+Expected:
+  - OutputBarcodes component renders one barcode image per output
+  - Each barcode is CODE128 format
+  - Barcodes are printable
+
+
+--------------------------------------------------------------------------------
+PACK-OP-17 — Pallet weight correctly deducted
+--------------------------------------------------------------------------------
+Pre-condition: Pallet has current_weight_kg = 500
+
+Steps:
+  1. Use 300 kg from this pallet in a batch
+  2. Submit batch successfully
+
+Expected:
+  - Pallet current_weight_kg is now 200
+  - Verify in database or by scanning the pallet again
+
+
+--------------------------------------------------------------------------------
+PACK-OP-18 — Pallet marked as consumed when fully used
+--------------------------------------------------------------------------------
+Pre-condition: Pallet has current_weight_kg = 300
+
+Steps:
+  1. Use all 300 kg from this pallet in a batch
+  2. Submit batch successfully
+
+Expected:
+  - Pallet status = "consumed"
+  - Pallet current_location = "consumed"
+  - Scanning this pallet again shows "fully consumed" error (see PACK-OP-05)
+
+
+--------------------------------------------------------------------------------
+PACK-OP-19 — Delete an output with status "ready"
+--------------------------------------------------------------------------------
+Steps:
+  1. Find a batch output with status = "ready"
+  2. Delete it (via UI button or DELETE /api/packing/outputs/<barcode>)
+
+Expected:
+  - Output deleted from database
+  - Pallet weights restored proportionally across all input pallets
+  - batch.total_output_kg decremented by deleted output's weight
+  - batch.reconciled recalculated (false if now mismatched)
+  - Response includes: restored_weight_kg, new_total_output_kg, reconciled status
+
+
+--------------------------------------------------------------------------------
+PACK-OP-20 — Delete output with non-"ready" status is blocked
+--------------------------------------------------------------------------------
+Steps:
+  1. Find an output with status = "in_cold_storage" or "exported"
+  2. Attempt to delete it
+
+Expected:
+  - 400 Bad Request
+  - Error: "Cannot delete output with status '[status]'.
+    Only outputs with status 'ready' can be deleted."
+
+
+--------------------------------------------------------------------------------
+PACK-OP-21 — Concurrency: two users consume same pallet simultaneously
+--------------------------------------------------------------------------------
+Steps:
+  1. Open two browser sessions, both logged in as operator_packing
+  2. Both sessions add the same pallet to their batch inputs
+  3. Both submit batches at approximately the same time, each claiming
+     all remaining weight from the pallet
+
+Expected:
+  - First submission succeeds (201)
+  - Second submission fails (400): "Pallet [barcode] has insufficient weight"
+  - No double-spend of pallet weight
+
+Mechanism: Pallet.query.filter_by(...).with_for_update() in packing.py (line 69)
+ensures row-level locking in PostgreSQL.
+
+
+--------------------------------------------------------------------------------
+PACK-OP-22 — View recent batches
+--------------------------------------------------------------------------------
+Steps:
+  1. Open the "Recent Batches" section on the Packing page
+
+Expected:
+  - List of previously created batches shown
+  - Each entry shows: date, combo list, total input kg, total output kg
+  - Most recent batch at the top
+
+
+--------------------------------------------------------------------------------
+PACK-OP-23 — Internal cold-storage API routes accessible for operator_packing
+--------------------------------------------------------------------------------
+Steps:
+  While logged in as operator_packing, trigger each via normal Packing UI
+  usage (or direct API call):
+
+  Route                                   | When triggered
+  ----------------------------------------|----------------------------
+  POST /api/cold-storage/move-to-packing  | Scanning a pallet barcode
+  POST /api/cold-storage/receive-pallet   | Returning a pallet to cold storage
+  POST /api/cold-storage/receive-output   | After batch creation
+  POST /api/cold-storage/return-from-packing | Returning pallet from packing
+
+Expected:
+  - All return 200 or 201
+  - Role check in cold_storage.py includes "operator_packing" for these routes
+
+
+--------------------------------------------------------------------------------
+PACK-OP-24 — Cold Storage PAGE is blocked for operator_packing
+--------------------------------------------------------------------------------
+Steps:
+  1. Navigate directly to /cold-storage
+
+Expected:
+  - "Access Denied" error div rendered
+  - canColdStorageExport = false for this role
+  - "Cold Storage" link does NOT appear in sidebar
+
+
+--------------------------------------------------------------------------------
+PACK-OP-25 — Reports fully accessible
+--------------------------------------------------------------------------------
+Steps:
+  1. Navigate to /reports
+  2. Run each of the 5 report types
+
+Expected:
+  - All 5 reports load without errors
+  - CSV download works for each
+  - Identical behavior to "user" role for Reports
+  - (See RPT-U-01 through RPT-U-06 — all apply here)
+
+
+--------------------------------------------------------------------------------
+PACK-OP-26 — Invalid output_type rejected by backend
+--------------------------------------------------------------------------------
+Steps:
+  1. Send POST /api/packing/batches with output_type = "X" (invalid value)
+
+Expected:
+  - 400 Bad Request
+  - Error: "Invalid output_type. Must be P, S, SP, or W"
+
+
+--------------------------------------------------------------------------------
+PACK-OP-27 — P/SP output without unit_count or unit_type rejected
+--------------------------------------------------------------------------------
+Steps:
+  1. Send POST /api/packing/batches with output_type = "P" but omit
+     unit_count and unit_type fields
+
+Expected:
+  - 400 Bad Request
+  - Error: "P outputs require unit_count and unit_type"
+
+
+--------------------------------------------------------------------------------
+PACK-OP-28 — Invalid date format rejected
+--------------------------------------------------------------------------------
+Steps:
+  1. Send POST /api/packing/batches with packing_date = "20-04-2026"
+     (wrong format, should be YYYY-MM-DD)
+
+Expected:
+  - 400 Bad Request
+  - Error: "Invalid date/time format: ..."
+
+
+--------------------------------------------------------------------------------
+PACK-OP-29 — "user" role cannot call packing API (cross-role check)
+--------------------------------------------------------------------------------
+Steps:
+  1. Log in as "user"
+  2. Call POST /api/packing/batches directly (via DevTools or Postman)
+
+Expected:
+  - 403 Unauthorized
+  - Confirms backend role guard works independently of frontend access control
+
+
+--------------------------------------------------------------------------------
+PACK-OP-30 — Responsible employee dropdown shows active users only
+--------------------------------------------------------------------------------
+Steps:
+  1. Open the Packing batch form
+  2. Inspect the responsible employee dropdown
+
+Expected:
+  - Only active users appear (is_active = true)
+  - Deactivated users are NOT listed
+  - Source: GET /api/auth/operators (returns active users only)
+
+
+================================================================================
+  END OF TEST SCENARIOS
+  Total scenarios: 41
+  (AUTH-U: 5 | NAV-U: 3 | DASH-U: 2 | RPT-U: 6 | API-U: 1)
+  (AUTH-OP: 1 | NAV-OP: 1 | PACK-OP: 30)
+================================================================================

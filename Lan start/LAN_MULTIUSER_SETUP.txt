@@ -1,0 +1,221 @@
+LAN MULTI-USER SETUP GUIDE — Blueberry Traceability PG
+=======================================================
+Date:    2026-02-19
+Purpose: Run the system on a local WiFi network so
+         multiple computers can use it simultaneously.
+=======================================================
+
+WHAT WAS CHANGED (already done, do not repeat)
+-----------------------------------------------
+1. frontend/vite.config.js
+     Added:  host: '0.0.0.0'
+     Effect: Vite dev server now accepts connections
+             from any machine on the network,
+             not just localhost.
+
+2. START_LAN.bat  (new file, in project root)
+     A dedicated launcher for LAN mode.
+     Detects your WiFi IP automatically and
+     prints the address other computers should use.
+
+3. OPEN_FIREWALL.bat  (new file, in project root)
+     Run once as Administrator to open ports
+     3000 and 5000 in Windows Firewall.
+
+NOTE: The backend (Flask run.py) already ran on
+      host='0.0.0.0' — no changes were needed there.
+
+
+=======================================================
+STEP-BY-STEP: HOW TO START LAN TESTING
+=======================================================
+
+STEP 1 — Open Windows Firewall (ONE TIME ONLY)
+------------------------------------------------
+Do this once. Never needed again after that.
+
+  1. Find OPEN_FIREWALL.bat in the project folder
+  2. Right-click it
+  3. Click "Run as administrator"
+  4. You will see:
+       [OK] Port 3000 (Frontend) opened
+       [OK] Port 5000 (Backend) opened
+  5. Press any key to close
+
+If you skip this step, other computers will get
+"This site can't be reached" when they try to connect.
+
+
+STEP 2 — Start the system
+--------------------------
+On YOUR computer (the one with the project):
+
+  1. Double-click START_LAN.bat
+     (NOT the regular START.bat)
+
+  2. Two windows will open:
+       - "Backend - Port 5000"
+       - "Frontend - Port 3000"
+     Keep both open the whole time.
+
+  3. The launcher window will show:
+
+       THIS COMPUTER:
+         http://localhost:3000
+
+       OTHER COMPUTERS ON WIFI:
+         http://192.168.100.57:3000
+
+  4. Your local browser opens automatically.
+
+
+STEP 3 — Connect other computers
+----------------------------------
+On EVERY other computer that wants to use the system:
+
+  1. Make sure the computer is on the SAME WiFi network
+     as your machine.
+
+  2. Open any browser (Chrome, Edge, Firefox, Safari).
+
+  3. Type this address in the address bar:
+
+       http://192.168.100.57:3000
+
+  4. The Blueberry Traceability login page will appear.
+
+  5. Log in with the user's credentials.
+     Each person logs in with their own account.
+
+
+STEP 4 — Test multi-user scenarios
+-------------------------------------
+Recommended tests to run from multiple computers:
+
+  TEST A — Simultaneous logins
+    Log in from 3 different computers at the same time.
+    Each should see the correct pages for their role.
+
+  TEST B — Role isolation
+    Computer 1: log in as operator_receiving
+    Computer 2: log in as operator_packing
+    Computer 3: log in as operator_ce
+    Verify each sees ONLY their allowed pages in the menu.
+
+  TEST C — Concurrent pallet receiving
+    Computer 1 and Computer 2 both open Receiving page.
+    Submit a new pallet on both at the exact same second.
+    Both should succeed and generate unique barcodes.
+
+  TEST D — Concurrency / weight lock test
+    Computer 1: open Packing, start a batch using pallet X
+    Computer 2: open Packing, start a batch using same pallet X
+    Submit both at the same time.
+    Expected: one succeeds, one gets an error (not enough weight).
+    This verifies the with_for_update() row lock works.
+
+  TEST E — Live updates (manual refresh)
+    Computer 1: receive a new pallet.
+    Computer 2: open the Receiving page and click Show Pallets.
+    The new pallet should appear (after page/list refresh).
+
+
+STEP 5 — Watch the backend log
+--------------------------------
+During testing, watch the Backend window on your computer.
+Every request from every machine prints there in real time:
+
+  Example output:
+    127.0.0.1 - - [19/Feb/2026 10:15:01] "POST /api/auth/login"
+    192.168.100.45 - - [19/Feb/2026 10:15:03] "GET /api/receiving/pallets"
+    192.168.100.62 - - [19/Feb/2026 10:15:04] "POST /api/packing/batches"
+
+  192.168.100.57 = your machine (localhost)
+  Other IPs = the other computers on WiFi
+
+
+=======================================================
+TROUBLESHOOTING
+=======================================================
+
+Problem: Other computers see "This site can't be reached"
+  Fix 1: Run OPEN_FIREWALL.bat as Administrator (Step 1)
+  Fix 2: Check that both computers are on the same WiFi
+          (not one on WiFi and one on wired ethernet)
+  Fix 3: Temporarily disable antivirus / Windows Defender
+          firewall to test if that is blocking the connection
+
+Problem: The IP address changed
+  Cause:  Your router assigned a new IP to your computer.
+  Fix:    Close START_LAN.bat window, run it again.
+          It will detect and display the new IP.
+  Better fix (permanent): Assign a static IP to your
+          computer in your router's DHCP settings.
+
+Problem: White screen on other computers
+  Fix 1: Make sure the Frontend window is still open
+  Fix 2: Hard-refresh the browser: Ctrl + Shift + R
+  Fix 3: Check that you typed the IP correctly
+
+Problem: "Unauthorized" or redirected to login
+  Cause:  Sessions expire when backend restarts.
+  Fix:    Log in again.
+
+Problem: One computer can connect, another cannot
+  Likely cause: The second computer is on a different
+  network (e.g., mobile hotspot vs home WiFi).
+  Fix: Connect all computers to the same router/network.
+
+
+=======================================================
+STOPPING THE SYSTEM
+=======================================================
+
+  1. Close the "Backend - Port 5000" window
+  2. Close the "Frontend - Port 3000" window
+
+  Other computers will immediately lose connection.
+  Any unsaved form data on other computers will be lost.
+  All data already submitted is safely stored in PostgreSQL.
+
+
+=======================================================
+NETWORK DIAGRAM
+=======================================================
+
+  [Router / WiFi Access Point]
+         |
+    -----+------------------+------------------+
+         |                  |                  |
+  [Your Computer]    [Computer 2]       [Computer 3]
+  192.168.100.57     192.168.100.XX     192.168.100.XX
+  - Flask :5000
+  - Vite  :3000
+  - PostgreSQL
+         ^                  |                  |
+         |                  v                  v
+         +------ http://192.168.100.57:3000 ---+
+                  (all users connect here)
+
+
+=======================================================
+FILES ADDED / CHANGED IN THIS SETUP
+=======================================================
+
+  CHANGED:
+    frontend/vite.config.js       added host: '0.0.0.0'
+
+  NEW:
+    START_LAN.bat                 LAN-mode launcher
+    OPEN_FIREWALL.bat             firewall rule installer
+    LAN_MULTIUSER_SETUP.txt       this file
+
+  UNCHANGED:
+    START.bat                     still works for single-
+                                  computer use as before
+    backend/run.py                already used 0.0.0.0
+    All application code          no logic changes
+
+=======================================================
+END OF GUIDE
+=======================================================

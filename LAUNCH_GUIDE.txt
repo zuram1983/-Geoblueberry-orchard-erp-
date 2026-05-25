@@ -1,0 +1,143 @@
+================================================================
+  BLUEBERRY TRACEABILITY SYSTEM - STEP BY STEP LAUNCH GUIDE
+  PostgreSQL Version
+================================================================
+
+PREREQUISITES (one-time setup):
+  - Python 3.13+ installed
+  - Node.js 18+ installed
+  - PostgreSQL installed and running
+  - Database "blueberry_traceability" created
+  - User "blueberry_user" created with access to that database
+
+================================================================
+STEP 1: VERIFY POSTGRESQL IS RUNNING
+================================================================
+
+Open a terminal and run:
+
+  psql -U blueberry_user -d blueberry_traceability -c "SELECT 1;"
+
+If this connects successfully, PostgreSQL is ready.
+If it fails, start PostgreSQL service:
+  - Windows: Open Services (Win+R -> services.msc) -> find "postgresql" -> Start
+  - Or run: net start postgresql-x64-17
+
+================================================================
+STEP 2: START THE BACKEND (Flask API Server)
+================================================================
+
+Open Terminal 1 (Command Prompt or PowerShell):
+
+  cd C:\Users\Zura\Desktop\blueberry-traceability-pg\backend
+  venv\Scripts\activate
+  python run.py
+
+You should see:
+  ============================================================
+  Blueberry Traceability System - Backend Server (PostgreSQL)
+  ============================================================
+  Environment: development
+  Database: localhost:5432/blueberry_traceability
+  ============================================================
+
+  FIRST RUN ONLY - you will also see:
+  ============================================================
+  [OK] Default admin user created
+    Username: admin
+    Password: xxxxxxxxxxxxxxxx    <-- SAVE THIS PASSWORD!
+    >>> SAVE THIS PASSWORD! It will not be shown again. <<<
+  ============================================================
+
+>>> KEEP THIS TERMINAL OPEN <<<
+
+================================================================
+STEP 3: START THE FRONTEND (React/Vite Dev Server)
+================================================================
+
+Open Terminal 2 (new window):
+
+  cd C:\Users\Zura\Desktop\blueberry-traceability-pg\frontend
+  npm run dev
+
+You should see:
+  VITE v5.x.x ready in xxx ms
+  -> Local:   http://localhost:3000/
+
+>>> KEEP THIS TERMINAL OPEN <<<
+
+================================================================
+STEP 4: OPEN THE APPLICATION
+================================================================
+
+Open your browser and go to:
+
+  http://localhost:3000
+
+Login with:
+  Username: admin
+  Password: (the password from Step 2 terminal output)
+
+================================================================
+STEP 5: VERIFY EVERYTHING WORKS
+================================================================
+
+1. Go to Master Data -> you should see 9 combination codes and 3 rooms
+2. Go to Users -> you should see the admin user
+3. Go to Receiving -> try creating a test pallet
+4. Go to Cold Storage -> transfer the pallet to a room
+5. Go to Reports -> verify data appears
+
+================================================================
+STOPPING THE APPLICATION
+================================================================
+
+Terminal 1 (Backend): Press Ctrl+C
+Terminal 2 (Frontend): Press Ctrl+C
+
+================================================================
+QUICK REFERENCE
+================================================================
+
+Backend URL:  http://localhost:5000  (API only, not for browser)
+Frontend URL: http://localhost:3000  (open this in browser)
+
+Backend folder: C:\Users\Zura\Desktop\blueberry-traceability-pg\backend
+Frontend folder: C:\Users\Zura\Desktop\blueberry-traceability-pg\frontend
+
+Config file:  backend\.env
+Database:     PostgreSQL on localhost:5432/blueberry_traceability
+
+================================================================
+TROUBLESHOOTING
+================================================================
+
+PROBLEM: "ModuleNotFoundError: No module named 'flask'"
+FIX:     Make sure venv is activated first:
+           cd backend
+           venv\Scripts\activate
+           pip install -r requirements.txt
+
+PROBLEM: "psycopg2" fails to install
+FIX:     Make sure requirements.txt has: psycopg2-binary>=2.9.9
+         Then run: pip install -r requirements.txt
+
+PROBLEM: "connection refused" or "database does not exist"
+FIX:     1. Check PostgreSQL service is running
+         2. Check .env file has correct DATABASE_URL
+         3. Make sure the database was created:
+            psql -U postgres
+            CREATE DATABASE blueberry_traceability;
+
+PROBLEM: "password authentication failed"
+FIX:     Check .env DATABASE_URL matches the password you set:
+         DATABASE_URL=postgresql://blueberry_user:YOUR_PASSWORD@localhost:5432/blueberry_traceability
+
+PROBLEM: Frontend shows blank page or "Network Error"
+FIX:     Make sure backend (Terminal 1) is running on port 5000
+
+PROBLEM: Forgot admin password
+FIX:     Connect to PostgreSQL and delete the admin user:
+           psql -U blueberry_user -d blueberry_traceability
+           DELETE FROM users WHERE username = 'admin';
+         Then restart the backend - a new password will be generated.

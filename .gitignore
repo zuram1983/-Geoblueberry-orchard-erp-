@@ -1,0 +1,47 @@
+# Environment & secrets — NEVER commit these
+backend/.env
+password.txt
+*.env
+.env.*
+
+# Python
+backend/venv/
+backend/__pycache__/
+backend/app/__pycache__/
+backend/app/**/__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Logs & temp files
+*.log
+*.tmp
+*.bak
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Session logs (large, not needed in repo)
+SESSION_LOG.txt
+SESSION_LOG_after_user_auth.txt
+
+# Misc dev files
+prompt for testing.txt
+generate_report.py
+install_packages.py
+install_packages_sys.py
+rmdir
+cd
+my-erp-agent/

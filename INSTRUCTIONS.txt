@@ -1,0 +1,370 @@
+BLUEBERRY TRACEABILITY SYSTEM — INSTRUCTIONS
+=============================================
+Version: Post-Role-Separation
+Last updated: 2026-02-19
+=============================================
+
+
+=============================================
+SECTION 1 — WHAT THIS SYSTEM DOES
+=============================================
+
+The Blueberry Traceability System tracks blueberry
+pallets from field receiving all the way through
+cold storage, packing, and export.
+
+Full workflow:
+  FARM
+    ↓
+  RECEIVING     — pallets weighed and registered,
+                  barcodes generated
+    ↓
+  COLD STORAGE  — pallets stored in numbered rooms,
+                  tracked by room
+    ↓
+  PACKING       — pallets broken down into output
+                  products (P, S, SP, W types)
+    ↓
+  EXPORT        — outputs and pallets loaded into
+                  export batches with destination
+                  and container info
+    ↓
+  REPORTS       — full traceability at every stage
+
+
+=============================================
+SECTION 2 — USER ROLES
+=============================================
+
+  Role                   What they can access
+  ─────────────────────  ──────────────────────────────────────
+  admin                  Everything, including Users and Master Data
+  operator               All operational pages (full access)
+  operator_receiving     Receiving page only
+  operator_packing       Packing page only
+  operator_ce            Cold Storage + Export pages
+  user                   Dashboard + Reports (read only)
+
+Notes:
+  - operator_receiving cannot see Packing, Cold Storage,
+    or Export pages — they are hidden from the menu.
+  - operator_packing can also call the 4 cold storage
+    API routes that the Packing page needs internally
+    (move to/from packing, receive pallet/output),
+    but CANNOT open the Cold Storage page itself.
+  - Only admin can manage Users and Master Data.
+
+
+=============================================
+SECTION 3 — HOW TO START THE SYSTEM
+=============================================
+
+--- OPTION A: Normal use (single computer) ---
+
+  1. Double-click START.bat
+  2. Two windows open:
+       "Backend - Port 5000"
+       "Frontend - Port 3000"
+  3. Browser opens automatically at:
+       http://localhost:3000
+  4. Log in with your username and password.
+
+  To stop: close both the Backend and Frontend windows.
+
+
+--- OPTION B: LAN mode (multiple computers on WiFi) ---
+
+  First time only — open firewall:
+    1. Right-click OPEN_FIREWALL.bat
+    2. Click "Run as administrator"
+    3. Done — never needed again.
+
+  Every time:
+    1. Double-click START_LAN.bat
+    2. The window shows the network address, e.g.:
+         http://192.168.100.57:3000
+    3. Share that address with other users.
+    4. Other computers open that URL in any browser.
+
+  See LAN_MULTIUSER_SETUP.txt for full details.
+
+
+=============================================
+SECTION 4 — LOGGING IN
+=============================================
+
+  1. Open the browser to the system URL.
+  2. Enter your username and password.
+  3. After login you are taken to the Dashboard.
+  4. The menu shows only the pages your role allows.
+
+  Session ends when:
+    - You click Logout
+    - The backend server is restarted
+    - The browser is cleared
+
+  If you see a white screen after the server restarts:
+    1. Press Ctrl + Shift + R (hard refresh)
+    2. Log in again.
+
+
+=============================================
+SECTION 5 — PAGE BY PAGE GUIDE
+=============================================
+
+----- DASHBOARD -----
+  Shown to all logged-in users.
+  Displays:
+    - Total pallets in the system
+    - Weight by stage (received / cold storage /
+      packing / export)
+    - Variety breakdown
+    - Quick action buttons (per role)
+
+
+----- RECEIVING -----
+  Access: admin, operator, operator_receiving
+
+  Register a new pallet:
+    1. Select Combination Code from the dropdown
+    2. Enter Harvest Date and Receiving Time
+    3. Select Box Type (3kg or 500g Punnet)
+    4. Enter Number of Boxes and Pallet Weight (kg)
+       NOTE: weight must be a whole number, no decimals
+    5. Enter Responsible Employee internal number
+    6. Fill in Quality Assessment fields (optional)
+    7. Click "Generate Pallet Barcode"
+    8. A scannable barcode label is shown — print it.
+
+  View received pallets:
+    1. Click "Show Pallets"
+    2. The list shows 3 days: the selected end date
+       and the 2 days before it.
+    3. Change the End Date to look at older days.
+    4. Badge shows the date range being displayed.
+
+  Move a pallet from Receiving:
+    - Click "Cold Storage" → select a room → confirm
+    - Click "Packing" → confirm the dialog
+
+
+----- COLD STORAGE -----
+  Access: admin, operator, operator_ce
+
+  Scan or type a barcode to:
+    - Receive a pallet into a room
+    - Receive a packing output into a room
+    - Move a pallet to Packing
+    - Move a pallet or output to Export warehouse
+    - View movement history
+
+  The inventory panel shows all rooms with their
+  current pallets and outputs grouped by room.
+  Click a room header to expand or collapse it.
+
+
+----- PACKING -----
+  Access: admin, operator, operator_packing
+
+  Create a packing batch:
+    1. Scan or type input pallet barcodes
+       (pallets must be in 'in_packing' status)
+    2. Enter kg used from each pallet
+    3. Add output products:
+         P  = Primary product (requires unit count/type)
+         S  = Secondary product
+         SP = Secondary Primary (requires unit count/type)
+         W  = Waste
+    4. Enter Employee number and Packing Date/Time
+    5. Click "Create Packing Batch"
+    6. Output barcodes are generated — print them.
+
+  Delete an output: scan the output barcode,
+  confirm deletion. Weight is restored to the
+  source pallet automatically.
+
+
+----- EXPORT -----
+  Access: admin, operator, operator_ce
+
+  Create an export batch:
+    1. Add items (pallets or packing outputs) by
+       scanning their barcodes
+    2. Enter kg used per item
+    3. Add export outputs (CARTON, PALLET, CONTAINER)
+    4. Enter Destination, Container Number, Date/Time
+    5. Click "Create Export Batch"
+    6. Export output barcodes are generated.
+
+  Return an item to cold storage:
+    Scan the barcode → click "Return to Cold Storage"
+
+
+----- REPORTS -----
+  Access: all logged-in users
+
+  Available reports:
+    - Pallet Receiving       — all received pallets
+    - Cold Storage Inventory — current stock by room
+    - Packing Batches        — all packing activity
+    - Output Traceability    — trace any output back
+                               to source pallet
+    - Waste Report           — all W-type outputs
+
+  Filter by date range and/or combination code.
+  Download any report as CSV using the button.
+
+
+----- MASTER DATA -----
+  Access: admin only
+
+  Manage Combination Codes:
+    - Code (e.g. B4), Lot Number, Flag Color, Variety
+    - Deactivating a code hides it from the Receiving
+      dropdown but does NOT delete existing pallet data.
+
+  Manage Cold Storage Rooms:
+    - Room Number, Room Name, Capacity (kg)
+    - Deactivating a room hides it from room selectors.
+
+
+----- USERS -----
+  Access: admin only
+
+  Create, edit, and deactivate user accounts.
+  Fields: username, password, employee name,
+          employee ID, internal number, role.
+
+  To change a password: enter a new one in the
+  Edit form. Leave blank to keep the current password.
+
+
+=============================================
+SECTION 6 — BARCODE SYSTEM
+=============================================
+
+  Pallet barcode format:
+    CC-DDMM-EEHHMMWWWW
+    CC   = Combination Code (e.g. B4)
+    DDMM = Day + Month of harvest (e.g. 1802 = Feb 18)
+    EE   = Employee internal number
+    HHMM = Receiving time (e.g. 1135)
+    WWWW = Weight in kg
+
+  Packing output barcode format:
+    TYPE-BATCHID-CC-DDMM-UNITTYPE-TIMESTAMP
+
+  Export output barcode format:
+    EX-BATCHID-CC-DDMM-UNITSTYPE-TIMESTAMP
+
+  All barcodes are CODE128 format, scannable with
+  any standard USB or Bluetooth barcode scanner.
+  The system also supports keyboard-wedge scanners
+  (scanner types the barcode as if it were a keyboard).
+
+
+=============================================
+SECTION 7 — FILE STRUCTURE
+=============================================
+
+  blueberry-traceability-pg/
+  │
+  ├── START.bat               Launch local (single computer)
+  ├── START_LAN.bat           Launch LAN (multiple computers)
+  ├── STOP.bat                Stop both servers
+  ├── OPEN_FIREWALL.bat       Open firewall ports (admin, once)
+  │
+  ├── INSTRUCTIONS.txt        This file
+  ├── LAN_MULTIUSER_SETUP.txt LAN setup guide
+  ├── QA_TEST_RESULTS.txt     QA test results (2026-02-19)
+  ├── SESSION_LOG.txt         Development history (parts 1–3)
+  ├── SESSION_LOG_after_user_auth.txt  Dev history (part 4+)
+  │
+  ├── backend/
+  │   ├── run.py              Flask server entry point
+  │   ├── .env                Database URL, secret key
+  │   ├── requirements.txt    Python dependencies
+  │   └── app/
+  │       ├── models/         Database models (User, Pallet, etc.)
+  │       └── routes/         API endpoints per module
+  │           ├── auth.py
+  │           ├── receiving.py
+  │           ├── cold_storage.py
+  │           ├── packing.py
+  │           ├── export.py
+  │           ├── reports.py
+  │           └── master_data.py
+  │
+  └── frontend/
+      ├── package.json        npm scripts (dev / dev:lan / build)
+      ├── vite.config.js      Vite config (port 3000, API proxy)
+      └── src/
+          ├── pages/          One file per page
+          ├── components/     Layout, ProtectedRoute, Barcodes
+          └── services/       API calls (api.js, AuthContext.jsx)
+
+
+=============================================
+SECTION 8 — TECHNICAL REFERENCE
+=============================================
+
+  Backend
+    Framework:   Flask (Python)
+    Database:    PostgreSQL
+    Auth:        Flask-Login (session cookies)
+    Port:        5000
+    Binds to:    0.0.0.0 (accessible on network always)
+
+  Frontend
+    Framework:   React 18 + Vite
+    Port:        3000
+    npm run dev      → localhost only (START.bat)
+    npm run dev:lan  → network accessible (START_LAN.bat)
+    API calls:   proxied through Vite → localhost:5000
+
+  Database
+    Host:        localhost:5432
+    Name:        blueberry_traceability
+    User:        blueberry_user
+    Credentials: stored in backend/.env
+
+  Concurrency protection:
+    All batch creation routes use PostgreSQL
+    SELECT ... FOR UPDATE row locking to prevent
+    weight race conditions between simultaneous users.
+
+
+=============================================
+SECTION 9 — COMMON PROBLEMS
+=============================================
+
+  White screen after restart
+    → Hard refresh: Ctrl + Shift + R
+    → Log in again (session expired)
+
+  "Combination code dropdown is empty"
+    → No active combination codes in Master Data
+    → Admin must add at least one combination code
+
+  "Invalid combination code" error on receiving
+    → The selected code was deactivated in Master Data
+
+  "Pallet not found" on cold storage scan
+    → Check the barcode was typed/scanned correctly
+    → The pallet may have been moved already
+
+  "Pallet is not in packing area" on return
+    → The pallet was already returned or moved
+
+  "Not enough weight" on packing/export
+    → The pallet was already partially consumed
+    → Check current_weight_kg in Reports
+
+  Other computers cannot connect in LAN mode
+    → Run OPEN_FIREWALL.bat as Administrator
+    → Confirm all computers are on the same WiFi
+    → Check the IP in START_LAN.bat window is correct
+
+=============================================
+END OF INSTRUCTIONS
+=============================================
